@@ -2,7 +2,6 @@ import {MathUtils, LineBasicMaterial, Vector3, BufferGeometry, Line, Raycaster, 
 import {useEffect, useMemo, useRef} from "react";
 import {useFrame} from "@react-three/fiber";
 import type {Coordinates, bsc5Type} from "./types"
-import { Select } from "@react-three/postprocessing";
 
 function StarLine({earthPoint, starData, starDistance, globeRef, LST}: {
     earthPoint: Coordinates, 
@@ -91,10 +90,10 @@ function StarLine({earthPoint, starData, starDistance, globeRef, LST}: {
   });
 
   return (
-    <Select enabled>
+    <>
       <primitive object={solidLine} ref={solidLineRef} />
       <primitive object={dashedLine} ref={dashedLineRef} />
-    </Select>
+    </>
   )
 }
 

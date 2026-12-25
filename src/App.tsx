@@ -1,15 +1,15 @@
-import { useEffect, useMemo, useState } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
 import './App.css'
 import { type Coordinates, type bsc5Type, type starStatusType } from './types'
 import bsc5Data from "./assets/data/bsc5.json";
-import Scene from './Scene';
 import StarDataDisplayer from './StarDataDisplayer';
 import UserRegion from './UserRegion';
 import Footer from './Footer';
 import { BrowserRouter, Route, Routes } from 'react-router';
 import { MathUtils } from 'three';
-import About from './pages/About';
-/* import { EffectComposer, SelectiveBloom } from "@react-three/postprocessing"; */
+
+const Scene = lazy(() => import('./Scene'));
+const About = lazy(() => import('./pages/About'));
 
 const bsc5: bsc5Type = bsc5Data as bsc5Type;
 
@@ -37,12 +37,14 @@ function HomePage({
   return (
     <section id="main">
       <UserRegion bsc5 = {bsc5} setCurrentStarIndex = {setCurrentStarIndex} setLocation = {setLocation}/>
-      <Scene
-        location={location} 
-        chosenStar = {currentStarIndex !== null ? bsc5.data[currentStarIndex] : null}
-        starDistance={starDistance}
-        LST = {LST}
-      />
+      <Suspense fallback={null}>
+        <Scene
+          location={location}
+          chosenStar = {currentStarIndex !== null ? bsc5.data[currentStarIndex] : null}
+          starDistance={starDistance}
+          LST = {LST}
+        />
+      </Suspense>
       {currentStarIndex !== null && location && (
         <StarDataDisplayer 
           chosenStar = {bsc5.data[currentStarIndex]} 
@@ -156,7 +158,7 @@ function App() {
             starStatus = {starStatus}
             location={location}
           />} />
-          <Route path = "/about" element={<About />} />
+          <Route path = "/about" element={<Suspense fallback={null}><About /></Suspense>} />
         </Routes>
       </BrowserRouter>
     </>

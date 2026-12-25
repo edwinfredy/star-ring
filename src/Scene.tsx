@@ -56,7 +56,6 @@ function Scene({ location, chosenStar, starDistance, LST }: {
   LST: number
 }) {
   const globeRef = useRef<Group>(null!)
-  const bloomComponents = useRef<Group>(null!)
   const [autoMove, setAutoMove] = useState(true)
 
   return (
@@ -79,29 +78,16 @@ function Scene({ location, chosenStar, starDistance, LST }: {
       {location && chosenStar && (
         <StarRing chosenStar = {chosenStar} location={location} starDistance = {starDistance} />
       )}
-      <group ref={bloomComponents}>
-        {chosenStar && location && (
-          <StarDot chosenStar = {chosenStar} starDistance = {starDistance} LST={LST} />
-        )}
-        {location && chosenStar && (
-          <StarLine earthPoint={location} starData={chosenStar} starDistance={starDistance} globeRef={globeRef} LST={LST} />
-        )}
-      </group>
+      {chosenStar && location && (
+        <StarDot chosenStar = {chosenStar} starDistance = {starDistance} LST={LST} />
+      )}
+      {location && chosenStar && (
+        <StarLine earthPoint={location} starData={chosenStar} starDistance={starDistance} globeRef={globeRef} LST={LST} />
+      )}
       {location && (
         <CameraAutoMove location={location} autoMove={autoMove} setAutoMove={setAutoMove} />
       )}
       <OrbitControls makeDefault onStart={() => {setAutoMove(false) }}/>
-
-{/*       <EffectComposer>
-        <SelectiveBloom
-          lights={[]} 
-          selection={bloomComponents} 
-          intensity={1} luminanceThreshold={0.7} 
-          luminanceSmoothing={0.1} 
-          mipmapBlur={false}
-          radius={0.3}
-        />
-      </EffectComposer> */}
 
     </Canvas>
   );
