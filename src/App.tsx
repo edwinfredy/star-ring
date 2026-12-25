@@ -39,11 +39,11 @@ function HomePage({
       <UserRegion bsc5 = {bsc5} setCurrentStarIndex = {setCurrentStarIndex} setLocation = {setLocation}/>
       <Scene
         location={location} 
-        chosenStar = {currentStarIndex ? bsc5.data[currentStarIndex] : null} 
+        chosenStar = {currentStarIndex !== null ? bsc5.data[currentStarIndex] : null}
         starDistance={starDistance}
         LST = {LST}
       />
-      {currentStarIndex && location && (
+      {currentStarIndex !== null && location && (
         <StarDataDisplayer 
           chosenStar = {bsc5.data[currentStarIndex]} 
           risingTime = {risingTime} 
@@ -67,7 +67,7 @@ function App() {
   let settingTime: number = 0;
 
   function calculateStarTimes() {
-    if (!location || !currentStarIndex) return;
+    if (!location || currentStarIndex === null) return;
 
     const chosenStar = bsc5.data[currentStarIndex]
     const date = new Date()
