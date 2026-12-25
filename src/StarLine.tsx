@@ -1,5 +1,6 @@
 import {MathUtils, LineBasicMaterial, Vector3, BufferGeometry, Line, Raycaster, Group, Color, LineDashedMaterial} from "three";
-import {useMemo} from "react";
+import {useEffect, useMemo, useRef} from "react";
+import {useFrame} from "@react-three/fiber";
 import type {Coordinates, bsc5Type} from "./types"
 import { Select } from "@react-three/postprocessing";
 
@@ -16,53 +17,84 @@ function StarLine({earthPoint, starData, starDistance, globeRef, LST}: {
   const longitudeDegrees = MathUtils.degToRad(earthPoint.longitude);
   const earthPointRadius = 1.02;
 
-  const earthPointCoords: [number, number, number] = [
+  const earthPointCoords = useMemo<[number, number, number]>(() => [
     -earthPointRadius * Math.cos(latitudeDegrees) * Math.sin(longitudeDegrees),
     earthPointRadius * Math.sin(latitudeDegrees),
     -earthPointRadius * Math.cos(latitudeDegrees) * Math.cos(longitudeDegrees),
-  ];
+  ], [latitudeDegrees, longitudeDegrees]);
 
   const starPointRadius = starDistance
   const phi = MathUtils.degToRad(starData[3]);
   const lambda = MathUtils.degToRad(hourAngle);
 
-  const starPointCoords: [number, number, number] = [
+  const starPointCoords = useMemo<[number, number, number]>(() => [
     -starPointRadius * Math.cos(phi) * Math.sin(lambda),
     starPointRadius * Math.sin(phi),
     -starPointRadius * Math.cos(phi) * Math.cos(lambda),
-  ];
-  const rayCaster = new Raycaster()
-  const rayDirection = new Vector3().fromArray(starPointCoords).clone().sub(new Vector3().fromArray(earthPointCoords)).normalize()
-  let intersects = []
-  rayCaster.set(new Vector3().fromArray(earthPointCoords), rayDirection)
-  if (globeRef.current) {
-    intersects = rayCaster.intersectObject(globeRef.current, true)
-  }
+  ], [starPointRadius, phi, lambda]);
 
   const points = useMemo(() => [
     new Vector3().fromArray(earthPointCoords),
     new Vector3().fromArray(starPointCoords)
-  ], [earthPoint, starData])
+  ], [earthPointCoords, starPointCoords]);
   const geometry = useMemo(() => new BufferGeometry().setFromPoints(points), [points])
-  const solidLine = new Line(geometry, new LineBasicMaterial({ color: new Color(3, 3, 3), toneMapped: false}))
-  const dashedLine = new Line(geometry, new LineDashedMaterial({ color: new Color("#a50202"), toneMapped: false, dashSize: 0.08, gapSize: 0.08}))
-  dashedLine.computeLineDistances();
-  const distances = dashedLine.geometry.attributes.lineDistance;
+  const solidMaterial = useMemo(() => new LineBasicMaterial({
+    color: new Color(3, 3, 3),
+    toneMapped: false,
+  }), []);
+  const dashedMaterial = useMemo(() => new LineDashedMaterial({
+    color: new Color("#a50202"),
+    toneMapped: false,
+    dashSize: 0.08,
+    gapSize: 0.08,
+  }), []);
+  const solidLine = useMemo(() => {
+    const line = new Line(geometry, solidMaterial);
+    line.visible = true;
+    return line;
+  }, [geometry, solidMaterial]);
+  const dashedLine = useMemo(() => {
+    const line = new Line(geometry, dashedMaterial);
+    line.visible = false;
+    line.computeLineDistances();
+    const distances = line.geometry.attributes.lineDistance;
 
-  for (let i = 0; i < distances.count; i++) {
-    distances.setX(i, distances.getX(i) + dashedLine.material.gapSize)
-  }
+    for (let i = 0; i < distances.count; i++) {
+      distances.setX(i, distances.getX(i) + dashedMaterial.gapSize);
+    }
 
-distances.needsUpdate = true;
+    distances.needsUpdate = true;
+    return line;
+  }, [geometry, dashedMaterial]);
+  const rayCaster = useMemo(() => new Raycaster(), []);
+  const rayDirection = useMemo(
+    () => points[1].clone().sub(points[0]).normalize(),
+    [points]
+  );
+  const solidLineRef = useRef<Line>(null);
+  const dashedLineRef = useRef<Line>(null);
+
+  useEffect(() => () => {
+    geometry.dispose();
+    solidMaterial.dispose();
+    dashedMaterial.dispose();
+  }, [geometry, solidMaterial, dashedMaterial]);
+
+  useFrame(() => {
+    const globe = globeRef.current;
+    if (!globe) return;
+
+    rayCaster.set(points[0], rayDirection);
+    const isOccluded = rayCaster.intersectObject(globe, true).length > 0;
+    if (solidLineRef.current) solidLineRef.current.visible = !isOccluded;
+    if (dashedLineRef.current) dashedLineRef.current.visible = isOccluded;
+  });
+
   return (
-    intersects.length === 0 ?
-      <Select enabled>
-        <primitive object={solidLine} />
-      </Select>
-    :
-      <Select enabled>
-        <primitive object={dashedLine} />
-      </Select>
+    <Select enabled>
+      <primitive object={solidLine} ref={solidLineRef} />
+      <primitive object={dashedLine} ref={dashedLineRef} />
+    </Select>
   )
 }
 

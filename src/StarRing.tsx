@@ -1,6 +1,6 @@
 import type { Coordinates, bsc5Type } from "./types"
-import { MathUtils, Color, TorusGeometry, BufferAttribute } from 'three';
-import { useMemo } from 'react'
+import { MathUtils, Color, TorusGeometry, BufferAttribute, MeshStandardMaterial } from 'three';
+import { useEffect, useMemo } from 'react'
 
 function StarRing({
   chosenStar,
@@ -12,7 +12,6 @@ function StarRing({
   starDistance: number
 }) {
   const declination = chosenStar[3];
-  const rightAscension = chosenStar[2];
   const latitude = location.latitude;
 
   const cosHourAngle = -Math.tan(MathUtils.degToRad(latitude)) * Math.tan(MathUtils.degToRad(declination));
@@ -33,7 +32,7 @@ function StarRing({
       risingAngle: MathUtils.euclideanModulo(MathUtils.degToRad(-location.longitude + hourAngle), Math.PI * 2),
       settingAngle: MathUtils.euclideanModulo(MathUtils.degToRad(-location.longitude - hourAngle), Math.PI * 2)
     };
-  }, [cosHourAngle, rightAscension, location]);
+  }, [cosHourAngle, hourAngle, location.longitude]);
 
   const geometry = useMemo(() => {
     const ringRadius = starDistance * Math.cos(MathUtils.degToRad(declination));
@@ -77,20 +76,26 @@ function StarRing({
     geometry.setAttribute('color', new BufferAttribute(colors, 3));
 
     return geometry;
-  }, [declination, risingAndSetting]);
+  }, [declination, risingAndSetting, starDistance]);
+  const material = useMemo(() => new MeshStandardMaterial({
+    vertexColors: true,
+    metalness: 0.7,
+    roughness: 0.3,
+  }), []);
+
+  useEffect(() => () => {
+    geometry.dispose();
+    material.dispose();
+  }, [geometry, material]);
 
   return (
     <mesh
       geometry={geometry}
+      material={material}
+      dispose={null}
       position={[0, Math.sin(MathUtils.degToRad(declination)) * starDistance, 0]}
       rotation={[Math.PI / 2, 0, -Math.PI / 2]}
-    >
-      <meshStandardMaterial
-        vertexColors
-        metalness={0.7}
-        roughness={0.3}
-      />
-    </mesh>
+    />
   );
 }
 
