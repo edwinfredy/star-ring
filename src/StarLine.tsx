@@ -1,16 +1,18 @@
-import {MathUtils, LineBasicMaterial, Vector3, BufferGeometry, Line, Raycaster, Group, Color, LineDashedMaterial} from "three";
+import {MathUtils, LineBasicMaterial, Vector3, BufferGeometry, Line, Raycaster, Group, LineDashedMaterial, Matrix4, Color} from "three";
 import {useEffect, useMemo, useRef} from "react";
 import {useFrame} from "@react-three/fiber";
-import type {Coordinates, bsc5Type} from "./types"
+import type {Coordinates, Star} from "./types"
+
+const solidLineColor = new Color(3, 3, 3);
 
 function StarLine({earthPoint, starData, starDistance, globeRef, LST}: {
-    earthPoint: Coordinates, 
-    starData: bsc5Type["data"][number], 
-    starDistance: number, globeRef: React.RefObject<Group | null>, 
+    earthPoint: Coordinates,
+    starData: Star,
+    starDistance: number, globeRef: React.RefObject<Group | null>,
     LST: number
 }) {
 
-  const hourAngle = ((LST - starData[2]) % 360 + 360 + 90) % 360;
+  const hourAngle = ((LST - starData.rightAscension) % 360 + 360 + 90) % 360;
 
   const latitudeDegrees = MathUtils.degToRad(earthPoint.latitude);
   const longitudeDegrees = MathUtils.degToRad(earthPoint.longitude);
@@ -23,7 +25,7 @@ function StarLine({earthPoint, starData, starDistance, globeRef, LST}: {
   ], [latitudeDegrees, longitudeDegrees]);
 
   const starPointRadius = starDistance
-  const phi = MathUtils.degToRad(starData[3]);
+  const phi = MathUtils.degToRad(starData.declination);
   const lambda = MathUtils.degToRad(hourAngle);
 
   const starPointCoords = useMemo<[number, number, number]>(() => [
@@ -38,11 +40,11 @@ function StarLine({earthPoint, starData, starDistance, globeRef, LST}: {
   ], [earthPointCoords, starPointCoords]);
   const geometry = useMemo(() => new BufferGeometry().setFromPoints(points), [points])
   const solidMaterial = useMemo(() => new LineBasicMaterial({
-    color: new Color(3, 3, 3),
+    color: solidLineColor,
     toneMapped: false,
   }), []);
   const dashedMaterial = useMemo(() => new LineDashedMaterial({
-    color: new Color("#a50202"),
+    color: "#a50202",
     toneMapped: false,
     dashSize: 0.08,
     gapSize: 0.08,
@@ -72,17 +74,31 @@ function StarLine({earthPoint, starData, starDistance, globeRef, LST}: {
   );
   const solidLineRef = useRef<Line>(null);
   const dashedLineRef = useRef<Line>(null);
+  const previousGlobe = useRef<Group | null>(null);
+  const previousGlobeMatrix = useRef(new Matrix4());
+  const previousPoints = useRef<typeof points | null>(null);
+
+  useEffect(() => () => geometry.dispose(), [geometry]);
 
   useEffect(() => () => {
-    geometry.dispose();
     solidMaterial.dispose();
     dashedMaterial.dispose();
-  }, [geometry, solidMaterial, dashedMaterial]);
+  }, [solidMaterial, dashedMaterial]);
 
   useFrame(() => {
     const globe = globeRef.current;
     if (!globe) return;
 
+    globe.updateWorldMatrix(true, false);
+    const globeChanged =
+      globe !== previousGlobe.current ||
+      !globe.matrixWorld.equals(previousGlobeMatrix.current);
+    if (!globeChanged && previousPoints.current === points) return;
+
+    globe.updateWorldMatrix(true, true);
+    previousGlobe.current = globe;
+    previousGlobeMatrix.current.copy(globe.matrixWorld);
+    previousPoints.current = points;
     rayCaster.set(points[0], rayDirection);
     const isOccluded = rayCaster.intersectObject(globe, true).length > 0;
     if (solidLineRef.current) solidLineRef.current.visible = !isOccluded;

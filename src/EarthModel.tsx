@@ -8,10 +8,16 @@ import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 const EarthModel = forwardRef<Group>((_, ref) => {
   // Load lightweight geometry.
   const { scene: placeholderScene } = useGLTF(placeholderUrl);
+  const placeholderMaterial = useMemo(() => new MeshStandardMaterial({
+    color: "#030939",
+    roughness: 1,
+  }), []);
 
   // Store full model once it loads.
   const [fullScene, setFullScene] = useState<Group | null>(null);
   const [loadFailed, setLoadFailed] = useState(false);
+
+  useEffect(() => () => placeholderMaterial.dispose(), [placeholderMaterial]);
 
   useEffect(() => {
     const loader = new GLTFLoader();
@@ -47,10 +53,7 @@ const EarthModel = forwardRef<Group>((_, ref) => {
     if (isPlaceholder) {
       clone.traverse((object) => {
         if ((object as Mesh).isMesh) {
-          (object as Mesh).material = new MeshStandardMaterial({
-            color: "#030939",
-            roughness: 1,
-          });
+          (object as Mesh).material = placeholderMaterial;
         }
       });
     }
@@ -67,7 +70,7 @@ const EarthModel = forwardRef<Group>((_, ref) => {
       clone.position.copy(center).multiplyScalar(-scale);
     }
     return clone;
-  }, [fullScene, placeholderScene]);
+  }, [fullScene, placeholderMaterial, placeholderScene]);
 
   return (
     <>

@@ -1,8 +1,14 @@
-import { type boxValuesType, type citiesType, type bsc5Type, type Coordinates } from './types'
+import { type boxValuesType, type City, type Star, type StarCatalogue, type Coordinates } from './types'
 import { useRef, useState } from 'react'
 import cities from "./assets/data/cities.json";
 
-const citiesList: citiesType = cities as citiesType;
+type CityRow = [string, number, number];
+
+const citiesList: City[] = (cities as CityRow[]).map(([name, latitude, longitude]) => ({
+    name,
+    latitude,
+    longitude
+}));
 
 function normalizeCityName(name: string) {
     return name.normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().replace(/\s+/g, " ").toLowerCase()
@@ -12,10 +18,10 @@ function normalizeStarName(name: string) {
     return name.normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().replace(/\s+/g, " ").toLowerCase()
 }
 
-function findStarIndexByName(data: bsc5Type["data"], searchText: string): { starIndex: number | null, ambiguous: boolean } {
+function findStarIndexByName(data: Star[], searchText: string): { starIndex: number | null, ambiguous: boolean } {
     const normalizedSearch = normalizeStarName(searchText);
     const findMatches = (matchesName: (name: string) => boolean) => data.flatMap((row, index) =>
-        [row[7], row[1]].some((name) => name !== null && matchesName(normalizeStarName(name))) ? [index] : []
+        [row.name, row.alternativeName].some((name) => name !== null && matchesName(normalizeStarName(name))) ? [index] : []
     );
     const exactMatches = findMatches((name) => name === normalizedSearch);
     const matches = exactMatches.length > 0
@@ -31,8 +37,8 @@ function findStarIndexByName(data: bsc5Type["data"], searchText: string): { star
     };
 }
 
-function UserRegion({bsc5, setCurrentStarIndex, setLocation}: {
-    bsc5: bsc5Type,
+function UserRegion({starCatalogue, setCurrentStarIndex, setLocation}: {
+    starCatalogue: StarCatalogue,
     setCurrentStarIndex: React.Dispatch<React.SetStateAction<number | null>>,
     setLocation: React.Dispatch<React.SetStateAction<Coordinates | null>>
 }) {
@@ -45,17 +51,17 @@ function UserRegion({bsc5, setCurrentStarIndex, setLocation}: {
 
     function handleCityChange(typedContent: string) {
         const normalizedName = normalizeCityName(typedContent);
-        const exactMatch = citiesList.find((row) => normalizeCityName(row[0]) === normalizedName);
+        const exactMatch = citiesList.find((city) => normalizeCityName(city.name) === normalizedName);
         const prefixMatches = normalizedName
-            ? citiesList.filter((row) => normalizeCityName(row[0]).startsWith(normalizedName))
+            ? citiesList.filter((city) => normalizeCityName(city.name).startsWith(normalizedName))
             : [];
         const selectedCity = exactMatch ?? (prefixMatches.length === 1 ? prefixMatches[0] : undefined);
 
         setBoxValues((prev) => ({
             ...prev,
             cityBox: typedContent,
-            longitudeBox: selectedCity ? selectedCity[2].toString() : "",
-            latitudeBox: selectedCity ? selectedCity[1].toString() : ""
+            longitudeBox: selectedCity ? selectedCity.longitude.toString() : "",
+            latitudeBox: selectedCity ? selectedCity.latitude.toString() : ""
         }));
         setValidationMessage("");
     }
@@ -114,7 +120,7 @@ function UserRegion({bsc5, setCurrentStarIndex, setLocation}: {
 
         let starIndex: number;
         if (Number.isNaN(Number(starText))) {
-            const starMatch = findStarIndexByName(bsc5.data, starText);
+            const starMatch = findStarIndexByName(starCatalogue.stars, starText);
             if (starMatch.ambiguous) {
                 setValidationMessage(`More than one star matches "${starText}". Enter a more specific name or HR number.`);
                 return;
@@ -130,7 +136,7 @@ function UserRegion({bsc5, setCurrentStarIndex, setLocation}: {
                 setValidationMessage("HR number must be a number between 1 and 9110.");
                 return;
             }
-            starIndex = bsc5.data.findIndex((item) => item[0] === hrNumber);
+            starIndex = starCatalogue.stars.findIndex((star) => star.hrNumber === hrNumber);
             if (starIndex === -1) {
                 setValidationMessage(`No star with HR number ${hrNumber} was found.`);
                 return;
@@ -159,8 +165,8 @@ function UserRegion({bsc5, setCurrentStarIndex, setLocation}: {
                 />
             </div>
             <datalist id="cities-list">
-            {citiesList.map((row, index) => (
-                <option key={index} value={row[0]} />
+            {citiesList.map((city, index) => (
+                <option key={index} value={city.name} />
             ))}
             </datalist>
             <div className="userLine fullLine"><span>OR</span></div>
@@ -241,8 +247,8 @@ function UserRegion({bsc5, setCurrentStarIndex, setLocation}: {
                 />
             </div>
             <datalist id="starNamesList">
-            {bsc5.data.flatMap((row, index) =>
-                [row[7], row[1]]
+            {starCatalogue.stars.flatMap((star, index) =>
+                [star.name, star.alternativeName]
                     .filter((name): name is string => name !== null)
                     .map((name, nameIndex) => (
                         <option key={`${index}-${nameIndex}`} value={name} />

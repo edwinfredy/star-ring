@@ -1,23 +1,26 @@
 import {useRef} from 'react';
 import {Mesh, MathUtils, PerspectiveCamera, Color} from 'three';
 import { useThree, useFrame } from "@react-three/fiber";
-import type { bsc5Type} from "./types"
+import { useMemo } from 'react';
+import type { Star } from "./types"
 
-function StarDot({chosenStar, starDistance, LST}: {chosenStar: bsc5Type["data"][number], starDistance: number, LST: number}) {
+const starDotColor = new Color(3, 3, 3);
+
+function StarDot({chosenStar, starDistance, LST}: {chosenStar: Star, starDistance: number, LST: number}) {
   const markerRef = useRef<Mesh>(null);
   const { camera, size } = useThree();
 
-  const hourAngle = ((LST - chosenStar[2]) % 360 + 360 + 90) % 360;
+  const hourAngle = ((LST - chosenStar.rightAscension) % 360 + 360 + 90) % 360;
 
   const radius = starDistance
-  const phi = MathUtils.degToRad(chosenStar[3]);
+  const phi = MathUtils.degToRad(chosenStar.declination);
   const lambda = MathUtils.degToRad(hourAngle);
 
-  const position: [number, number, number] = [
+  const position = useMemo<[number, number, number]>(() => [
     -radius * Math.cos(phi) * Math.sin(lambda),
     radius * Math.sin(phi),
     -radius * Math.cos(phi) * Math.cos(lambda),
-  ];
+  ], [radius, phi, lambda]);
 
   useFrame(() => {
     if (!markerRef.current) return;
@@ -37,7 +40,7 @@ function StarDot({chosenStar, starDistance, LST}: {chosenStar: bsc5Type["data"][
     <>
       <mesh ref={markerRef} position={position}>
         <sphereGeometry args={[0.025, 16, 16]} />
-        <meshBasicMaterial color={new Color(3, 3, 3)} toneMapped={false} depthTest={true} />
+        <meshBasicMaterial color={starDotColor} toneMapped={false} depthTest />
       </mesh>
     </>
   );

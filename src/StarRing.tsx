@@ -1,17 +1,20 @@
-import type { Coordinates, bsc5Type } from "./types"
+import type { Coordinates, Star } from "./types"
 import { MathUtils, Color, TorusGeometry, BufferAttribute, MeshStandardMaterial } from 'three';
 import { useEffect, useMemo } from 'react'
+
+const visibleColor = new Color('#ffffff');
+const hiddenColor = new Color('#a50202');
 
 function StarRing({
   chosenStar,
   location,
   starDistance
 }: {
-  chosenStar: bsc5Type["data"][number];
+  chosenStar: Star;
   location: Coordinates;
   starDistance: number
 }) {
-  const declination = chosenStar[3];
+  const declination = chosenStar.declination;
   const latitude = location.latitude;
 
   const cosHourAngle = -Math.tan(MathUtils.degToRad(latitude)) * Math.tan(MathUtils.degToRad(declination));
@@ -42,9 +45,6 @@ function StarRing({
       radialSegments,
       tubularSegments,
     );
-
-    const visibleColor = new Color('#ffffff');
-    const hiddenColor = new Color('#a50202');
 
     const colors = new Float32Array(geometry.attributes.position.count * 3);
 
@@ -82,18 +82,22 @@ function StarRing({
     metalness: 0.7,
     roughness: 0.3,
   }), []);
+  const position = useMemo<[number, number, number]>(() => [
+    0,
+    Math.sin(MathUtils.degToRad(declination)) * starDistance,
+    0
+  ], [declination, starDistance]);
 
-  useEffect(() => () => {
-    geometry.dispose();
-    material.dispose();
-  }, [geometry, material]);
+  useEffect(() => () => geometry.dispose(), [geometry]);
+
+  useEffect(() => () => material.dispose(), [material]);
 
   return (
     <mesh
       geometry={geometry}
       material={material}
       dispose={null}
-      position={[0, Math.sin(MathUtils.degToRad(declination)) * starDistance, 0]}
+      position={position}
       rotation={[Math.PI / 2, 0, -Math.PI / 2]}
     />
   );

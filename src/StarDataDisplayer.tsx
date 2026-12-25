@@ -1,7 +1,7 @@
-import type { bsc5Type, starStatusType } from "./types"
+import type { Star, starStatusType } from "./types"
 
 function StarDataDisplayer({chosenStar, risingTime, settingTime, timeZone, starStatus}: {
-    chosenStar: bsc5Type["data"][number],
+    chosenStar: Star,
     risingTime: number, 
     settingTime: number,
     timeZone: string,
@@ -17,7 +17,7 @@ function StarDataDisplayer({chosenStar, risingTime, settingTime, timeZone, starS
   return (
     <div id="dataWindow">
       <span>
-        {chosenStar[7] ? `The star ${chosenStar[7]}` : `The star HR ${chosenStar[0]}`}
+        {chosenStar.name ? `The star ${chosenStar.name}` : `The star HR ${chosenStar.hrNumber}`}
         {starStatus === "always-risen" ? 
             ` is always visible in the sky at this location.` : 
             starStatus === "always-set" ? 

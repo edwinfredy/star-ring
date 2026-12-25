@@ -3,12 +3,26 @@ export type Coordinates = {
   longitude: number;
 };
 
-export type bsc5Type = {
-  columns: string[],
-  data: [number, string | null, number, number, number, string | null, number, string | null][]
+export interface Star {
+  hrNumber: number;
+  alternativeName: string | null;
+  rightAscension: number;
+  declination: number;
+  visualMagnitude: number;
+  multiple: string | null;
+  spectralClass: number;
+  name: string | null;
 }
 
-export type citiesType = [string, number, number][]
+export interface StarCatalogue {
+  stars: Star[];
+}
+
+export interface City {
+  name: string;
+  latitude: number;
+  longitude: number;
+}
 
 export type boxValuesType = {cityBox: string, latitudeBox: string, longitudeBox: string, starBox: string}
 

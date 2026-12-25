@@ -9,7 +9,7 @@ import { Html, OrbitControls } from "@react-three/drei";
 import { useState, Suspense, useEffect, useRef} from 'react'
 import { Canvas } from "@react-three/fiber";
 import { Group} from "three";
-import type { Coordinates, bsc5Type } from "./types"
+import type { Coordinates, Star } from "./types"
 
 const cameraDistance = 6;
 
@@ -58,7 +58,7 @@ function CameraAutoMove({location, autoMove, setAutoMove}: {
 
 function Scene({ location, chosenStar, starDistance, LST }: {
   location: Coordinates | null,
-  chosenStar: bsc5Type["data"][number] | null,
+  chosenStar: Star | null,
   starDistance: number,
   LST: number
 }) {
