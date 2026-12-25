@@ -34,7 +34,7 @@ npm run lint
 
 ## Contributing
 
-Contributions are welcome. For substantial changes, open an issue first to discuss the approach. Before submitting a pull request, run `npm run lint` and `npm run build`, and describe the change and any relevant testing.
+Contributions are welcome. For substantial changes, open an issue first to discuss the approach. Before submitting a pull request, run `npm run lint` and `npm run build`, and describe the change.
 
 ## Credits
 
