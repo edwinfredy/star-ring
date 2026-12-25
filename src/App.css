@@ -193,6 +193,18 @@
   animation: earth-loading-spin 0.8s linear infinite;
 }
 
+.location-loading-spinner {
+  display: inline-block;
+  width: 16px;
+  height: 16px;
+  margin-right: 8px;
+  border: 2px solid rgba(255, 255, 255, 0.4);
+  border-top-color: #fff;
+  border-radius: 50%;
+  vertical-align: -3px;
+  animation: earth-loading-spin 0.8s linear infinite;
+}
+
 @keyframes earth-loading-spin {
   to {
     transform: rotate(360deg);
@@ -200,7 +212,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .earth-loading-spinner {
+  .earth-loading-spinner,
+  .location-loading-spinner {
     animation: none;
   }
 }

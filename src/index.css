@@ -118,6 +118,11 @@ p {margin: 0}
   background-color: #000000;
 }
 
+.locationButton button:disabled {
+  cursor: wait;
+  opacity: 0.75;
+}
+
 .mobileOnly {
   display: none;
 }

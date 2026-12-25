@@ -8,6 +8,29 @@ function normalizeCityName(name: string) {
     return name.normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().replace(/\s+/g, " ").toLowerCase()
 }
 
+function normalizeStarName(name: string) {
+    return name.normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().replace(/\s+/g, " ").toLowerCase()
+}
+
+function findStarIndexByName(data: bsc5Type["data"], searchText: string): { starIndex: number | null, ambiguous: boolean } {
+    const normalizedSearch = normalizeStarName(searchText);
+    const findMatches = (matchesName: (name: string) => boolean) => data.flatMap((row, index) =>
+        [row[7], row[1]].some((name) => name !== null && matchesName(normalizeStarName(name))) ? [index] : []
+    );
+    const exactMatches = findMatches((name) => name === normalizedSearch);
+    const matches = exactMatches.length > 0
+        ? exactMatches
+        : findMatches((name) => name.startsWith(normalizedSearch));
+    const partialMatches = matches.length > 0
+        ? matches
+        : findMatches((name) => name.includes(normalizedSearch));
+
+    return {
+        starIndex: partialMatches.length === 1 ? partialMatches[0] : null,
+        ambiguous: partialMatches.length > 1
+    };
+}
+
 function UserRegion({bsc5, setCurrentStarIndex, setLocation}: {
     bsc5: bsc5Type,
     setCurrentStarIndex: React.Dispatch<React.SetStateAction<number | null>>,
@@ -18,6 +41,7 @@ function UserRegion({bsc5, setCurrentStarIndex, setLocation}: {
         cityBox: "", latitudeBox: "", longitudeBox: "", starBox: ""
     });
     const [validationMessage, setValidationMessage] = useState("");
+    const [isLocating, setIsLocating] = useState(false);
 
     function handleCityChange(typedContent: string) {
         const normalizedName = normalizeCityName(typedContent);
@@ -42,6 +66,8 @@ function UserRegion({bsc5, setCurrentStarIndex, setLocation}: {
             return;
         }
 
+        setIsLocating(true);
+        setValidationMessage("");
         navigator.geolocation.getCurrentPosition((position) => {
             const latitude = Number(position.coords.latitude.toFixed(5));
             const longitude = Number(position.coords.longitude.toFixed(5));
@@ -53,6 +79,7 @@ function UserRegion({bsc5, setCurrentStarIndex, setLocation}: {
                 longitudeBox: longitude.toString()
             }));
             setValidationMessage("");
+            setIsLocating(false);
         }, (error) => {
             if (error.code === error.PERMISSION_DENIED) {
                 setValidationMessage("Location access was denied. Allow location access in your browser settings or enter coordinates.");
@@ -63,6 +90,7 @@ function UserRegion({bsc5, setCurrentStarIndex, setLocation}: {
             } else {
                 setValidationMessage("Unable to detect your location. Enter coordinates or try again.");
             }
+            setIsLocating(false);
         });
     }
 
@@ -86,11 +114,16 @@ function UserRegion({bsc5, setCurrentStarIndex, setLocation}: {
 
         let starIndex: number;
         if (Number.isNaN(Number(starText))) {
-            starIndex = bsc5.data.findIndex((item) => item[7]?.toLowerCase() === starText.toLowerCase());
-            if (starIndex === -1) {
+            const starMatch = findStarIndexByName(bsc5.data, starText);
+            if (starMatch.ambiguous) {
+                setValidationMessage(`More than one star matches "${starText}". Enter a more specific name or HR number.`);
+                return;
+            }
+            if (starMatch.starIndex === null) {
                 setValidationMessage(`No star named "${starText}" was found.`);
                 return;
             }
+            starIndex = starMatch.starIndex;
         } else {
             const hrNumber = Number(starText);
             if (!Number.isInteger(hrNumber) || hrNumber < 1 || hrNumber > 9110) {
@@ -163,7 +196,10 @@ function UserRegion({bsc5, setCurrentStarIndex, setLocation}: {
             </div>
             <div className="userLine fullLine"><span>OR</span></div>
             <div className="userLine fullLine locationButton">
-                <button type="button" onClick={handleLocationButtonClick}>Detect Location</button>
+                <button type="button" onClick={handleLocationButtonClick} disabled={isLocating} aria-busy={isLocating}>
+                    {isLocating && <span className="location-loading-spinner" aria-hidden="true" />}
+                    <span role="status">{isLocating ? "Detecting location..." : "Detect Location"}</span>
+                </button>
             </div>
             <div className='userLine fullLine bottomLine onlyLine'></div>
             <div className="userLine">
@@ -200,15 +236,18 @@ function UserRegion({bsc5, setCurrentStarIndex, setLocation}: {
                     }}
                     size={10}
                     list="starNamesList"
-                    aria-invalid={validationMessage.startsWith("Enter an HR number") || validationMessage.startsWith("HR number") || validationMessage.startsWith("No star")}
+                    aria-invalid={validationMessage.startsWith("Enter an HR number") || validationMessage.startsWith("HR number") || validationMessage.startsWith("No star") || validationMessage.startsWith("More than one star")}
                     aria-describedby={validationMessage ? "user-region-error" : undefined}
                 />
             </div>
             <datalist id="starNamesList">
-            {bsc5.data.map((row, index) => (
-                row[7] !== null && (
-                    <option key={index} value={row[7]} />
-                )))}
+            {bsc5.data.flatMap((row, index) =>
+                [row[7], row[1]]
+                    .filter((name): name is string => name !== null)
+                    .map((name, nameIndex) => (
+                        <option key={`${index}-${nameIndex}`} value={name} />
+                    ))
+            )}
             </datalist>
             <div className='userLine fullLine bottomLine onlyLine'></div>
             {validationMessage && (
