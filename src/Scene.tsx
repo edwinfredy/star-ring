@@ -18,14 +18,15 @@ function CameraAutoMove({location, autoMove, setAutoMove}: {
   autoMove: boolean,
   setAutoMove: React.Dispatch<React.SetStateAction<boolean>>
 }) {
-  const {camera} = useThree();
+  const {camera, invalidate} = useThree();
   const spherical = useRef(new Spherical(5, 0, 0));
   let targetTheta = MathUtils.euclideanModulo(-1 * (180 - location.longitude) * Math.PI / 180, Math.PI * 2)
 
   useEffect(() => {
     setAutoMove(true)
     spherical.current.setFromVector3(camera.position)
-  }, [location.latitude, location.longitude])
+    invalidate()
+  }, [camera.position, invalidate, location.latitude, location.longitude, setAutoMove])
 
   useFrame((_, delta) => {
     if (!autoMove) return;
@@ -45,7 +46,13 @@ function CameraAutoMove({location, autoMove, setAutoMove}: {
 
     camera.position.setFromSpherical(spherical.current);
     camera.lookAt(0, 0, 0);
-  })
+    if (
+      Math.abs(spherical.current.theta - targetTheta) > 0.001 ||
+      Math.abs(spherical.current.phi - MathUtils.degToRad(90 - location.latitude)) > 0.001
+    ) {
+      invalidate();
+    }
+  });
   return null
 }
 

@@ -16,8 +16,8 @@ function StarRing({
 
   const cosHourAngle = -Math.tan(MathUtils.degToRad(latitude)) * Math.tan(MathUtils.degToRad(declination));
   const hourAngle = MathUtils.radToDeg(Math.acos(cosHourAngle));
-  const tubularSegments = 256;
-  const radialSegments = 32;
+  const tubularSegments = 128;
+  const radialSegments = 8;
 
   const risingAndSetting = useMemo(() => {
     if (cosHourAngle < -1) {
