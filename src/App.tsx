@@ -5,7 +5,7 @@ import bsc5Data from "./assets/data/bsc5.json";
 import StarDataDisplayer from './StarDataDisplayer';
 import UserRegion from './UserRegion';
 import Footer from './Footer';
-import { BrowserRouter, Route, Routes } from 'react-router';
+import { BrowserRouter, Route, Routes } from 'react-router-dom';
 import { MathUtils } from 'three';
 
 const Scene = lazy(() => import('./Scene'));
