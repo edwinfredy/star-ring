@@ -1,7 +1,7 @@
 import earthUrl from "./assets/3d/Earth.glb?url";
 import placeholderUrl from "./assets/3d/Earth_mesh_only.glb?url";
 import { useMemo, useEffect, useState, forwardRef } from "react";
-import { useGLTF } from "@react-three/drei";
+import { Html, useGLTF } from "@react-three/drei";
 import { Box3, Vector3, Group, Mesh, MeshStandardMaterial} from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 
@@ -11,6 +11,7 @@ const EarthModel = forwardRef<Group>((_, ref) => {
 
   // Store full model once it loads.
   const [fullScene, setFullScene] = useState<Group | null>(null);
+  const [loadFailed, setLoadFailed] = useState(false);
 
   useEffect(() => {
     const loader = new GLTFLoader();
@@ -19,10 +20,17 @@ const EarthModel = forwardRef<Group>((_, ref) => {
     loader.load(
       earthUrl, 
       (gltf) => {
-        if (active) {setFullScene(gltf.scene);}
+        if (active) {
+          setFullScene(gltf.scene);
+        }
       },
       undefined,
-      (error) => {console.error("Failed to load Earth GLB:", error);}
+      (error) => {
+        console.error("Failed to load Earth GLB:", error);
+        if (active) {
+          setLoadFailed(true);
+        }
+      }
     );
 
     return () => {active = false;};
@@ -61,7 +69,21 @@ const EarthModel = forwardRef<Group>((_, ref) => {
     return clone;
   }, [fullScene, placeholderScene]);
 
-  return <primitive object={model} ref={ref} />;
+  return (
+    <>
+      <primitive object={model} ref={ref} />
+      {!fullScene && (
+        <Html position={[0, 1.5, 0]} center>
+          <div className="earth-model-status" role={loadFailed ? "alert" : "status"}>
+            {!loadFailed && <span className="earth-loading-spinner" aria-hidden="true" />}
+            {loadFailed
+              ? "Detailed Earth failed to load. Showing simplified Earth."
+              : "Loading Earth..."}
+          </div>
+        </Html>
+      )}
+    </>
+  );
 });
 
 EarthModel.displayName = "EarthModel";

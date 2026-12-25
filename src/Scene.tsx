@@ -5,7 +5,7 @@ import EarthModel from './EarthModel';
 import StarDot from './StarDot';
 import StarRing from './StarRing';
 import LocationMarker from './LocationMarker';
-import { OrbitControls } from "@react-three/drei";
+import { Html, OrbitControls } from "@react-three/drei";
 import { useState, Suspense, useEffect, useRef} from 'react'
 import { Canvas } from "@react-three/fiber";
 import { Group} from "three";
@@ -69,7 +69,14 @@ function Scene({ location, chosenStar, starDistance, LST }: {
       <ambientLight intensity={2} />
       <directionalLight position={[5, 3, 5]} intensity={3} />
 
-      <Suspense fallback={null}>
+      <Suspense fallback={
+        <Html center>
+          <div className="earth-model-status" role="status">
+            <span className="earth-loading-spinner" aria-hidden="true" />
+            Loading Earth...
+          </div>
+        </Html>
+      }>
         <EarthModel ref = {globeRef} />
       </Suspense>
       {location && (

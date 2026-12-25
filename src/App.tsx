@@ -37,7 +37,14 @@ function HomePage({
   return (
     <section id="main">
       <UserRegion bsc5 = {bsc5} setCurrentStarIndex = {setCurrentStarIndex} setLocation = {setLocation}/>
-      <Suspense fallback={null}>
+      <Suspense fallback={
+        <div className="scene-loading">
+          <div className="earth-model-status" role="status">
+            <span className="earth-loading-spinner" aria-hidden="true" />
+            Loading Earth scene...
+          </div>
+        </div>
+      }>
         <Scene
           location={location}
           chosenStar = {currentStarIndex !== null ? bsc5.data[currentStarIndex] : null}
