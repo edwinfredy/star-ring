@@ -1,11 +1,19 @@
 import type { bsc5Type, starStatusType } from "./types"
 
-function StarDataDisplayer({chosenStar, risingTime, settingTime, starStatus}: {
+function StarDataDisplayer({chosenStar, risingTime, settingTime, timeZone, starStatus}: {
     chosenStar: bsc5Type["data"][number],
     risingTime: number, 
     settingTime: number,
+    timeZone: string,
     starStatus: starStatusType
 }) {
+  const timeFormatOptions: Intl.DateTimeFormatOptions = {
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: true,
+    timeZone
+  }
+
   return (
     <div id="dataWindow">
       <span>
@@ -15,16 +23,10 @@ function StarDataDisplayer({chosenStar, risingTime, settingTime, starStatus}: {
             starStatus === "always-set" ? 
                 ` is never visible in the sky at this location.` : 
                 risingTime && settingTime ? ` rises at ${new Date(risingTime).toLocaleString(
-                    "en-US", {
-                        hour: "2-digit", 
-                        minute: "2-digit", 
-                        hour12: true
-                })} and sets at ${new Date(settingTime).toLocaleString(
-                    "en-US", {
-                        hour: "2-digit", 
-                        minute: "2-digit", 
-                        hour12: true
-                })} at this location.` :
+                    "en-US", timeFormatOptions
+                )} and sets at ${new Date(settingTime).toLocaleString(
+                    "en-US", timeFormatOptions
+                )} at this location.` :
                 ""
         }
       </span>
