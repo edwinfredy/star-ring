@@ -32,7 +32,7 @@ function About() {
                 Bright Star Catalogue
             </h2>
             <p>
-                This project references stars via the <a href="http://tdc-www.harvard.edu/catalogs/bsc5.html">Bright Star Catalogue</a> (also known as Yale Bright Star Catalouge), and can be used to identify all objects with a magnitude of 6.5 or brighter, which includes 9095 stars, 11 novae or supernovae and 4 non-stellar objects. Stars are referenced in the BSC with the prefix '<b>HR</b>' (which stands for 'Harvard Revised'). </p> <br /> <p> The catalogue was originally published in 1908.
+                This project references stars via the <a href="https://cdsarc.cds.unistra.fr/viz-bin/cat/V/50">Bright Star Catalogue</a> (also known as Yale Bright Star Catalogue), and can be used to identify all objects with a magnitude of 6.5 or brighter, which includes 9095 stars, 11 novae or supernovae and 4 non-stellar objects. Stars are referenced in the BSC with the prefix '<b>HR</b>' (which stands for 'Harvard Revised'). </p> <br /> <p> The catalogue was originally published in 1908.
             </p>
         </section>
     )

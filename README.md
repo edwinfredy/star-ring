@@ -1,8 +1,40 @@
 # StarRing
 
-Source code for the StarRing website, published at [starring.edwinfredy.com](https://starring.edwinfredy.com).
+StarRing is an interactive 3D sky explorer. Choose a location and explore when bright stars rise and set. The site is published at [starring.edwinfredy.com](https://starring.edwinfredy.com).
 
 This project is built using React, TypeScript, Three.js, React Three Fiber and Vite.
+
+## Getting started
+
+Install [Node.js](https://nodejs.org/) 20.19+ or 22.12+ and npm, then install the project dependencies:
+
+```sh
+npm install
+```
+
+Start the local development server:
+
+```sh
+npm run dev
+```
+
+## Build and lint
+
+Create a production build in `dist/`:
+
+```sh
+npm run build
+```
+
+Run the linter:
+
+```sh
+npm run lint
+```
+
+## Contributing
+
+Contributions are welcome. For substantial changes, open an issue first to discuss the approach. Before submitting a pull request, run `npm run lint` and `npm run build`, and describe the change and any relevant testing.
 
 ## Credits
 
@@ -17,6 +49,6 @@ Available in the public domain. (Modified for this project).
 
 ## Bright Star Catalogue
 
-This project references stars via the <a href="http://tdc-www.harvard.edu/catalogs/bsc5.html">Bright Star Catalogue</a> (also known as Yale Bright Star Catalouge), and can be used to identify all objects with a magnitude of 6.5 or brighter, which includes 9095 stars, 11 novae or supernovae and 4 non-stellar objects. Stars are referenced in the BSC with the prefix '<b>HR</b>' (which stands for 'Harvard Revised').
+This project references stars via the <a href="https://cdsarc.cds.unistra.fr/viz-bin/cat/V/50">Bright Star Catalogue</a> (also known as Yale Bright Star Catalogue), and can be used to identify all objects with a magnitude of 6.5 or brighter, which includes 9095 stars, 11 novae or supernovae and 4 non-stellar objects. Stars are referenced in the BSC with the prefix '<b>HR</b>' (which stands for 'Harvard Revised').
 
 The catalogue was originally published in 1908.
