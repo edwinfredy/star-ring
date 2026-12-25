@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import './App.css'
 import { type Coordinates, type bsc5Type, type starStatusType } from './types'
 import bsc5Data from "./assets/data/bsc5.json";
@@ -60,17 +60,27 @@ function App() {
   const starDistance = 4
   const [location, setLocation] = useState<Coordinates | null>(null);
   const [currentStarIndex, setCurrentStarIndex] = useState<number | null>(null);
+  const [currentTime, setCurrentTime] = useState(() => Date.now());
 
-  let starStatus: starStatusType = null;
-  let LST: number = 0;
-  let risingTime: number = 0;
-  let settingTime: number = 0;
-
-  function calculateStarTimes() {
+  useEffect(() => {
     if (!location || currentStarIndex === null) return;
 
-    const chosenStar = bsc5.data[currentStarIndex]
-    const date = new Date()
+    const timer = window.setInterval(() => setCurrentTime(Date.now()), 1000);
+    return () => window.clearInterval(timer);
+  }, [currentStarIndex, location]);
+
+  const { starStatus, LST, risingTime, settingTime } = useMemo(() => {
+    let starStatus: starStatusType = null;
+    let LST = 0;
+    let risingTime = 0;
+    let settingTime = 0;
+
+    if (!location || currentStarIndex === null) {
+      return { starStatus, LST, risingTime, settingTime };
+    }
+
+    const chosenStar = bsc5.data[currentStarIndex];
+    const date = new Date(currentTime);
     let year = date.getUTCFullYear()
     let month = date.getUTCMonth() + 1;
     const day = date.getUTCDate();
@@ -126,11 +136,10 @@ function App() {
     const risingTimeLST = ((rightAscension - hourAngle) % 360 + 360) % 360;
     const settingTimeLST = ((rightAscension + hourAngle) % 360 + 360) % 360;
     const earthSiderealAngularVelocity = 360.98564736629 / 86400000
-    risingTime = Date.now() + ((((risingTimeLST - LST) % 360) + 360) % 360) / earthSiderealAngularVelocity;
-    settingTime = Date.now() + ((((settingTimeLST - LST) % 360) + 360) % 360) / earthSiderealAngularVelocity;
-  }
-
-  if (location) calculateStarTimes()
+    risingTime = currentTime + ((((risingTimeLST - LST) % 360) + 360) % 360) / earthSiderealAngularVelocity;
+    settingTime = currentTime + ((((settingTimeLST - LST) % 360) + 360) % 360) / earthSiderealAngularVelocity;
+    return { starStatus, LST, risingTime, settingTime };
+  }, [currentTime, currentStarIndex, location]);
 
   return (
     <>
