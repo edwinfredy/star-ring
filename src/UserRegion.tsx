@@ -1,97 +1,128 @@
-import {type boxValuesType, type citiesType, type bsc5Type, type Coordinates} from './types'
-import { useState, useRef} from 'react'
+import { type boxValuesType, type citiesType, type bsc5Type, type Coordinates } from './types'
+import { useRef, useState } from 'react'
 import cities from "./assets/data/cities.json";
 
 const citiesList: citiesType = cities as citiesType;
 
+function normalizeCityName(name: string) {
+    return name.normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().replace(/\s+/g, " ").toLowerCase()
+}
+
 function UserRegion({bsc5, setCurrentStarIndex, setLocation}: {
-    bsc5: bsc5Type, 
+    bsc5: bsc5Type,
     setCurrentStarIndex: React.Dispatch<React.SetStateAction<number | null>>,
     setLocation: React.Dispatch<React.SetStateAction<Coordinates | null>>
 }) {
-    const userRegion = useRef<HTMLInputElement>(null);
-    const starInputRef = useRef<HTMLInputElement>(null);
-    const latRef = useRef<HTMLInputElement>(null);
-    const longRef = useRef<HTMLInputElement>(null);
-    const cityRef = useRef<HTMLInputElement>(null);
+    const userRegion = useRef<HTMLDivElement>(null);
     const [boxValues, setBoxValues] = useState<boxValuesType>({
         cityBox: "", latitudeBox: "", longitudeBox: "", starBox: ""
     });
+    const [validationMessage, setValidationMessage] = useState("");
 
     function handleCityChange(typedContent: string) {
-        const selectedCity = citiesList.find((row) => row[0] === typedContent)
-        if (selectedCity) {
-            /*  setLocation({latitude: selectedCity[1], longitude: selectedCity[2]}) */
-            setBoxValues((prev) => {
-                return ({
-                    ...prev,
-                    longitudeBox: selectedCity[2].toString(),
-                    latitudeBox: selectedCity[1].toString()
-                })
-            })
-        }
+        const normalizedName = normalizeCityName(typedContent);
+        const exactMatch = citiesList.find((row) => normalizeCityName(row[0]) === normalizedName);
+        const prefixMatches = normalizedName
+            ? citiesList.filter((row) => normalizeCityName(row[0]).startsWith(normalizedName))
+            : [];
+        const selectedCity = exactMatch ?? (prefixMatches.length === 1 ? prefixMatches[0] : undefined);
+
+        setBoxValues((prev) => ({
+            ...prev,
+            cityBox: typedContent,
+            longitudeBox: selectedCity ? selectedCity[2].toString() : "",
+            latitudeBox: selectedCity ? selectedCity[1].toString() : ""
+        }));
+        setValidationMessage("");
     }
+
     function handleLocationButtonClick() {
         if (!navigator.geolocation) {
-            //setLocationAvailable(2) // Location access fail
+            setValidationMessage("Geolocation is not supported by this browser.");
             return;
         }
+
         navigator.geolocation.getCurrentPosition((position) => {
-            setLocation({
-                latitude: Number(position.coords.latitude.toFixed(5)),
-                longitude: Number(position.coords.longitude.toFixed(5))
-            })
-            if (cityRef.current) cityRef.current.value = ""
-        },
-        () => {/* setLocationAvailable(2) */}
-    )}
+            const latitude = Number(position.coords.latitude.toFixed(5));
+            const longitude = Number(position.coords.longitude.toFixed(5));
+            setLocation({ latitude, longitude });
+            setBoxValues((prev) => ({
+                ...prev,
+                cityBox: "",
+                latitudeBox: latitude.toString(),
+                longitudeBox: longitude.toString()
+            }));
+            setValidationMessage("");
+        }, (error) => {
+            if (error.code === error.PERMISSION_DENIED) {
+                setValidationMessage("Location access was denied. Allow location access in your browser settings or enter coordinates.");
+            } else if (error.code === error.POSITION_UNAVAILABLE) {
+                setValidationMessage("Your location is currently unavailable. Enter coordinates or try again.");
+            } else if (error.code === error.TIMEOUT) {
+                setValidationMessage("Finding your location timed out. Please try again.");
+            } else {
+                setValidationMessage("Unable to detect your location. Enter coordinates or try again.");
+            }
+        });
+    }
 
     const handleGoButtonClick = () => {
-        if (!latRef.current) return;
-        if (latRef.current.value.trim() === "" || boxValues.longitudeBox.trim() === "") return;
-        if (Number.isNaN(Number(latRef.current.value.trim())) || (Number.isNaN(Number(boxValues.longitudeBox.trim())))) return;
-        if (!starInputRef.current) return;
-        if (starInputRef.current.value.trim() === "") return;
+        const latitudeText = boxValues.latitudeBox.trim();
+        const longitudeText = boxValues.longitudeBox.trim();
+        const starText = boxValues.starBox.trim();
 
-        if (Number.isNaN(Number(starInputRef.current.value))) {
-            let HRRefContent: string = starInputRef.current.value.trim()
-            const nameMatchedIndex:number = bsc5.data.findIndex(item => item[7]?.toLowerCase() === HRRefContent.toLowerCase())
-            if (nameMatchedIndex === -1) return;
-            setCurrentStarIndex(nameMatchedIndex)
+        if (!latitudeText || !Number.isFinite(Number(latitudeText)) || Number(latitudeText) < -90 || Number(latitudeText) > 90) {
+            setValidationMessage("Enter a valid latitude between -90 and 90.");
+            return;
         }
-        else {
-            let HRRefNumber: number = Number(starInputRef.current.value)
-            if (HRRefNumber < 0 || HRRefNumber > 9110) return
-            if (!Number.isInteger(HRRefNumber)) return
-
-            const currentHRNumber:number = bsc5.data.findIndex(item => item[0] === HRRefNumber)
-            if (currentHRNumber === -1) return
-            setCurrentStarIndex(currentHRNumber)
+        if (!longitudeText || !Number.isFinite(Number(longitudeText)) || Number(longitudeText) < -180 || Number(longitudeText) > 180) {
+            setValidationMessage("Enter a valid longitude between -180 and 180.");
+            return;
         }
-        let latNum: number = Number(latRef.current.value.trim())
-        let longNum: number = Number(boxValues.longitudeBox.trim())
+        if (!starText) {
+            setValidationMessage("Enter an HR number or star name.");
+            return;
+        }
 
-        if (
-            -90 <= latNum &&
-            latNum <= 90 &&
-            -180 <= longNum &&
-            longNum <= 180) {
-            setLocation({ latitude: latNum, longitude: longNum });
-        };
-        userRegion.current?.classList.add("mobileCollapsed")
+        let starIndex: number;
+        if (Number.isNaN(Number(starText))) {
+            starIndex = bsc5.data.findIndex((item) => item[7]?.toLowerCase() === starText.toLowerCase());
+            if (starIndex === -1) {
+                setValidationMessage(`No star named "${starText}" was found.`);
+                return;
+            }
+        } else {
+            const hrNumber = Number(starText);
+            if (!Number.isInteger(hrNumber) || hrNumber < 1 || hrNumber > 9110) {
+                setValidationMessage("HR number must be a number between 1 and 9110.");
+                return;
+            }
+            starIndex = bsc5.data.findIndex((item) => item[0] === hrNumber);
+            if (starIndex === -1) {
+                setValidationMessage(`No star with HR number ${hrNumber} was found.`);
+                return;
+            }
+        }
 
+        setCurrentStarIndex(starIndex);
+        setLocation({
+            latitude: Number(latitudeText),
+            longitude: Number(longitudeText)
+        });
+        setValidationMessage("");
+        userRegion.current?.classList.add("mobileCollapsed");
     }
 
     return (
-        <div id="userRegion" ref = {userRegion}>
+        <div id="userRegion" ref={userRegion}>
             <div className="userLine"><span>Type a nearby city: </span></div>
             <div className="userLine">
-                <input 
-                    type="text" 
-                    list="cities-list" 
-                    ref={cityRef} 
-                    size={12} 
-                    onChange={(e) => handleCityChange(e.target.value)} 
+                <input
+                    type="text"
+                    list="cities-list"
+                    value={boxValues.cityBox}
+                    size={12}
+                    onChange={(e) => handleCityChange(e.target.value)}
                 />
             </div>
             <datalist id="cities-list">
@@ -105,58 +136,73 @@ function UserRegion({bsc5, setCurrentStarIndex, setLocation}: {
                 <input
                     type="text"
                     value={boxValues.latitudeBox}
-                    ref={latRef}
                     size={7}
-                    onChange={(e) => {setBoxValues((prev) => {
-                        return ({
-                            ...prev,
-                            latitudeBox: e.target.value
-                        })
-                    })}}
-                    />
+                    aria-invalid={validationMessage.startsWith("Enter a valid latitude")}
+                    aria-describedby={validationMessage ? "user-region-error" : undefined}
+                    onChange={(e) => {
+                        setBoxValues((prev) => ({ ...prev, latitudeBox: e.target.value }));
+                        setValidationMessage("");
+                    }}
+                />
                 &deg;
             </div>
-        <div className="userLine"><span>Enter your longitude: </span></div>
-        <div className="userLine">
-            <input
-                type="text"
-                value={boxValues.longitudeBox}
-                ref={longRef}
-                size={7}
-                onChange={(e) => {setBoxValues((prev) => {
-                    return ({
-                        ...prev,
-                        longitudeBox: e.target.value
-                    })
-                })}}
-            />
-            &deg;
-        </div>
+            <div className="userLine"><span>Enter your longitude: </span></div>
+            <div className="userLine">
+                <input
+                    type="text"
+                    value={boxValues.longitudeBox}
+                    size={7}
+                    aria-invalid={validationMessage.startsWith("Enter a valid longitude")}
+                    aria-describedby={validationMessage ? "user-region-error" : undefined}
+                    onChange={(e) => {
+                        setBoxValues((prev) => ({ ...prev, longitudeBox: e.target.value }));
+                        setValidationMessage("");
+                    }}
+                />
+                &deg;
+            </div>
             <div className="userLine fullLine"><span>OR</span></div>
             <div className="userLine fullLine locationButton">
                 <button type="button" onClick={handleLocationButtonClick}>Detect Location</button>
             </div>
             <div className='userLine fullLine bottomLine onlyLine'></div>
             <div className="userLine">
-                <span>Enter star HR Number (1-9110) or name: 
+                <span>Enter star HR Number (1-9110) or name:
                 </span>
                 <span>
-                    <br />Eg. 
+                    <br />Eg.
                 </span>
-                <button 
-                    className='exampleStarsButton' 
-                    onClick={(e) => starInputRef.current ? starInputRef.current.value = e.currentTarget.textContent : null}
+                <button
+                    className='exampleStarsButton'
+                    onClick={() => {
+                        setBoxValues((prev) => ({ ...prev, starBox: "1115" }));
+                        setValidationMessage("");
+                    }}
                 >
                     1115
                 </button>
-                <button 
-                    className='exampleStarsButton' 
-                    onClick={(e) => starInputRef.current ? starInputRef.current.value = e.currentTarget.textContent : null}>
+                <button
+                    className='exampleStarsButton'
+                    onClick={() => {
+                        setBoxValues((prev) => ({ ...prev, starBox: "Vega" }));
+                        setValidationMessage("");
+                    }}
+                >
                     Vega
                 </button>
             </div>
             <div className="userLine">
-                <input ref={starInputRef} size={10} list="starNamesList"></input>
+                <input
+                    value={boxValues.starBox}
+                    onChange={(e) => {
+                        setBoxValues((prev) => ({ ...prev, starBox: e.target.value }));
+                        setValidationMessage("");
+                    }}
+                    size={10}
+                    list="starNamesList"
+                    aria-invalid={validationMessage.startsWith("Enter an HR number") || validationMessage.startsWith("HR number") || validationMessage.startsWith("No star")}
+                    aria-describedby={validationMessage ? "user-region-error" : undefined}
+                />
             </div>
             <datalist id="starNamesList">
             {bsc5.data.map((row, index) => (
@@ -165,6 +211,11 @@ function UserRegion({bsc5, setCurrentStarIndex, setLocation}: {
                 )))}
             </datalist>
             <div className='userLine fullLine bottomLine onlyLine'></div>
+            {validationMessage && (
+                <p className="userRegionError" id="user-region-error" role="alert">
+                    {validationMessage}
+                </p>
+            )}
             <div className="userLine">
                 <button type="button" onClick={handleGoButtonClick} style={{
                         userSelect: "none",

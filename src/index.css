@@ -83,6 +83,12 @@ code {
 p {margin: 0}
 #dataWindow {position: fixed; bottom: 50px; right: 0; z-index: 1; padding: 20px; pointer-events: none; user-select: none;}
 .userLine {margin-bottom: 5px; }
+.userRegionError {
+  grid-column: span 2;
+  color: #ff8a8a;
+  font-size: 0.9rem;
+  margin: 0 0 5px;
+}
 #userRegion input {
   background-color: black;
   border-radius: 10px; 
