@@ -9,7 +9,7 @@ function StarDataDisplayer({chosenStar, risingTime, settingTime, starStatus}: {
   return (
     <div id="dataWindow">
       <span>
-        {chosenStar[7] ? chosenStar[7] : `The star HR ${chosenStar[0]}`}
+        {chosenStar[7] ? `The star ${chosenStar[7]}` : `The star HR ${chosenStar[0]}`}
         {starStatus === "always-risen" ? 
             ` is always visible in the sky at this location.` : 
             starStatus === "always-set" ? 
